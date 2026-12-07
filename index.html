@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171b19">
+<title>The Arcane Atlas — MTG Adventure Map Generator</title>
+<style>
+:root{color-scheme:dark;--bg:#171b19;--panel:#222720;--line:#66583e;--gold:#c4a36a;--muted:#b8ad98;--text:#eee5d3}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#303426 0,#171b19 55%);color:var(--text);font-family:Georgia,serif}
+button,input{font:inherit}button{cursor:pointer;color:var(--text);background:#292e26;border:1px solid #746344;border-radius:7px;padding:9px 12px}button:hover{border-color:#d5b77b;background:#383b2d}button.primary{background:#856039;border-color:#c29a60;color:white;font-weight:bold}
+header{max-width:1250px;margin:auto;padding:24px 22px 12px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.navtabs{max-width:1250px;margin:0 auto;padding:4px 22px 10px;display:flex;gap:8px}.navtabs button.active{background:#856039;border-color:#c29a60;color:#fff}
+#rewardsView{max-width:900px;margin:12px auto 40px;padding:0 22px}#rewardsView[hidden]{display:none}.reward-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.reward-card{min-height:205px;border:1px solid #806c4a;border-radius:10px;background:radial-gradient(ellipse at 50% 35%,#384032,#1b211c 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:15px;position:relative;overflow:hidden}.reward-card:before{content:"";position:absolute;inset:7px;border:1px solid #b99a634d;border-radius:6px;pointer-events:none}.reward-card .sigil{font-size:45px;color:var(--rarity);text-shadow:0 0 18px color-mix(in srgb,var(--rarity),transparent 45%)}.reward-card .rarity{color:var(--rarity);font-weight:bold;letter-spacing:2px;font-size:15px;margin-top:10px}.reward-card .sub{font-size:10px;color:var(--muted);letter-spacing:1px;margin-top:7px}.rarity-common{--rarity:#c4c4b8}.rarity-uncommon{--rarity:#69b77c}.rarity-rare{--rarity:#5da8e8}.rarity-mythic{--rarity:#e18a45}
+@media(max-width:600px){.navtabs{padding-left:12px;padding-right:12px}#rewardsView{padding:0 10px}.reward-cards{gap:6px}.reward-card{min-height:165px;padding:8px}.reward-card .sigil{font-size:34px}.reward-card .rarity{font-size:11px;letter-spacing:1px}}
+.brand small{letter-spacing:3px;color:var(--muted);font-size:11px}.brand h1{margin:5px 0;color:var(--gold);font-size:clamp(26px,4vw,40px);letter-spacing:2px}.brand p{margin:0;color:var(--muted);font-style:italic}
+main{max-width:1250px;margin:auto;padding:12px 22px 40px;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px}
+.panel{background:linear-gradient(145deg,#282d25,#1e231e);border:1px solid var(--line);border-radius:11px;padding:14px;box-shadow:0 12px 35px #0003}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.toolbar .grow{flex:1}
+.seedrow{display:flex;gap:7px;margin-top:10px}.seedrow input{min-width:0;flex:1}
+input{background:#151a16;border:1px solid #63583f;color:var(--text);border-radius:6px;padding:8px}
+.mapwrap{background:#191d19;border:1px solid #806c4a;border-radius:10px;overflow:hidden}
+.maphead,.mapfoot{display:flex;justify-content:space-between;gap:10px;padding:11px 14px;background:#29291f;color:#d8c39b;font-size:12px;letter-spacing:1.5px}
+svg#map{display:block;width:100%;height:auto;max-height:1050px}
+.edge{fill:none;stroke:#aa9670;stroke-width:2.5;opacity:.4}.edge.done{stroke:#e0bd72;stroke-width:4;opacity:1}.edge.next{stroke:#e5d29c;stroke-width:3;stroke-dasharray:7 5;opacity:1}
+.node{cursor:pointer}.node:hover .ring,.node:focus .ring{stroke:white;stroke-width:4}.node:focus{outline:none}.node.locked{opacity:.32;cursor:not-allowed}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin:12px 2px;color:var(--muted);font-size:11px}.legend span{display:flex;gap:5px;align-items:center}.dot{width:9px;height:9px;border-radius:50%}
+.side{display:flex;flex-direction:column;gap:12px}.eyebrow{font-size:10px;letter-spacing:2px;color:var(--muted)}.side h2{font-size:19px;margin:7px 0}.side p{color:var(--muted);font-size:13px;line-height:1.5}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.stat{text-align:center;background:#171d18;border:1px solid #514b37;border-radius:7px;padding:10px 4px}.stat b{display:block;font-size:20px;color:var(--gold)}.stat span{font-size:10px;color:var(--muted)}
+.settings{display:none}.settings.open{display:block}.setting{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #494532;padding:8px 0;font-size:12px}.setting input[type=number]{width:57px;padding:5px}.setting label{display:flex;gap:7px;align-items:center}.setting input[type=checkbox],input[type=range]{accent-color:#c4a36a}
+.rangegrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.rangegrid label{font-size:12px;color:var(--muted)}.rangegrid input{display:block;width:100%;padding:0;margin-top:8px}
+.routebuttons{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}.routebuttons button{padding:7px 3px;font-size:11px}
+footer{text-align:center;color:#918975;font-size:12px;padding:0 20px 28px}
+@media(max-width:850px){main{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.side .settings{grid-column:1/-1}.toolbar{align-items:stretch}.toolbar button{flex:1}.brand h1{font-size:28px}}
+@media(max-width:520px){header{padding:18px 13px 8px}main{padding:10px 10px 25px}.side{display:flex}.maphead,.mapfoot{font-size:10px}.seedrow{flex-wrap:wrap}.seedrow input{flex-basis:100%}}
+</style>
+</head>
+<body>
+<header><div class="brand"><small>THE CHRONICLES OF THE REALMS</small><h1>THE ARCANE ATLAS</h1><p>An expedition into the unknown</p></div><button id="settingsToggle">⚙ Map Settings</button></header>
+<nav class="navtabs" aria-label="Website sections"><button id="mapTab" class="active">🗺 Adventure Map</button><button id="rewardTab">✦ Card Rewards</button></nav>
+<main id="mapView">
+<section>
+ <div class="panel" style="margin-bottom:12px">
+  <div class="toolbar"><div class="grow"><div class="eyebrow">CURRENT EXPEDITION</div><strong id="mapTitle">The Shattered Wilds</strong></div><span id="seedLabel" class="eyebrow">SEED: —</span></div>
+  <div class="toolbar"><button class="primary grow" id="generate">✧ Forge New Atlas</button><button id="export">↓ Export PNG</button></div>
+  <div class="seedrow"><input id="seedInput" placeholder="Enter numeric map seed"><button id="loadSeed">Load Seed</button><button id="shareSeed">Share</button></div>
+  <p id="notice" class="eyebrow" style="margin:10px 0 0">Your journey awaits.</p>
+ </div>
+ <div class="legend" id="legend"></div>
+ <div class="mapwrap"><div class="maphead"><span>✦ THE EXPEDITION ✦</span><span id="floorLabel">10 FLOORS</span></div><svg id="map" viewBox="0 0 700 890" role="group" aria-label="Interactive branching campaign map"></svg><div class="mapfoot"><span>✧ Select a connected location to advance</span><span id="progress">0 / 8 FLOORS</span></div></div>
+</section>
+<aside class="side">
+ <div class="panel"><div class="eyebrow">EXPEDITION JOURNAL</div><h2 id="infoTitle">The Beginning</h2><p id="infoDesc">Choose your first path and begin your expedition.</p><div class="eyebrow" id="infoFloor">STARTING LOCATION</div></div>
+ <div class="panel"><div class="eyebrow" style="margin-bottom:10px">ATLAS STATISTICS</div><div class="stats"><div class="stat"><b id="nodeCount">0</b><span>LOCATIONS</span></div><div class="stat"><b id="edgeCount">0</b><span>CONNECTIONS</span></div><div class="stat"><b id="visitedCount">1</b><span>VISITED</span></div></div></div>
+ <div class="panel settings" id="settings">
+  <div style="display:flex;justify-content:space-between"><strong>Atlas Configuration</strong><button id="closeSettings">✕</button></div>
+  <p>Toggle encounters and adjust their appearance frequency.</p><div id="typeSettings"></div>
+  <div class="rangegrid"><label>Floors: <b id="floorValue">8</b><input id="floors" type="range" min="5" max="12" value="8"></label><label>Lanes: <b id="laneValue">5</b><input id="lanes" type="range" min="3" max="7" value="5"></label></div>
+  <p style="margin:15px 0 5px">Route identity</p><div class="routebuttons"><button data-route="safer">Safer</button><button data-route="balanced">Balanced</button><button data-route="dangerous">Dangerous</button></div><p id="routeDesc"></p><button id="reset">Reset Settings</button>
+ </div>
+</aside>
+</main>
+<section id="rewardsView" hidden>
+ <div class="panel" style="margin-bottom:14px">
+  <div class="eyebrow">REWARD VAULT · CARD RARITY ORACLE</div>
+  <h2 style="color:var(--gold);margin:8px 0">Choose Your Spoils</h2>
+  <p style="color:var(--muted);font-size:13px;line-height:1.55">Generate a three-card reward offer. The oracle determines only each card's rarity—not its identity. Your adventure map and current run remain untouched while you visit this section.</p>
+  <div class="toolbar" style="margin:14px 0 0"><button class="primary grow" id="pullReward">✧ Generate Card Reward</button><button id="clearReward">Clear Results</button></div>
+  <div class="eyebrow" id="rewardStatus" style="margin-top:10px">No reward generated yet.</div>
+ </div>
+ <div class="panel" style="margin-bottom:14px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><strong>Rarity Weighting</strong><span class="eyebrow">CUSTOM PROBABILITIES</span></div>
+  <p style="color:var(--muted);font-size:12px;margin:7px 0 10px">Adjust the relative weight of each rarity. A weight of zero removes that rarity from the pool. The displayed percentages update automatically.</p>
+  <div id="raritySettings"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span class="eyebrow">TOTAL WEIGHT <b id="rarityTotal">100</b></span><button id="resetRarities">Reset Rarity Weights</button></div>
+ </div>
+ <div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px"><strong>Latest Reward Offer</strong><span class="eyebrow" id="rewardNumber">OFFER —</span></div><div id="rewardCards" class="reward-cards"><div class="reward-card"><div class="sigil">✧</div><div class="rarity">AWAITING REWARD</div><div class="sub">YOUR NEXT DISCOVERY</div></div><div class="reward-card"><div class="sigil">✧</div><div class="rarity">AWAITING REWARD</div><div class="sub">YOUR NEXT DISCOVERY</div></div><div class="reward-card"><div class="sigil">✧</div><div class="rarity">AWAITING REWARD</div><div class="sub">YOUR NEXT DISCOVERY</div></div></div></div>
+</section>
+<footer>The fate of the realm is written one choice at a time.</footer>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const types=[
+{id:'battle',name:'Battle',color:'#b85e4b',weight:32,desc:'A band of hostile creatures blocks your way. Prepare for combat.',shape:'swords'},
+{id:'elite',name:'Elite Battle',color:'#a34e68',weight:10,desc:'A formidable champion guards this route. The danger is great, but so is the potential reward.',shape:'skull'},
+{id:'event',name:'Arcane Encounter',color:'#5793a0',weight:15,desc:'An unusual encounter. Ancient magic and strange choices await.',shape:'eye'},
+{id:'rest',name:'Rest Site',color:'#c58c45',weight:10,desc:'A place to recover and prepare for the journey ahead.',shape:'flame'},
+{id:'shop',name:'Merchant',color:'#b9a052',weight:10,desc:'A wandering merchant offers supplies and curious treasures.',shape:'scales'},
+{id:'treasure',name:'Treasure',color:'#4f9a9b',weight:8,desc:'A hidden cache of relics and riches lies here.',shape:'chest'},
+{id:'mystery',name:'Mystic Portal',color:'#8973bb',weight:7,desc:'A rift in reality leads somewhere unpredictable.',shape:'portal'},
+{id:'camp',name:'Enchanted Grove',color:'#72945f',weight:8,desc:'A quiet sanctuary of ancient nature.',shape:'tree'},
+{id:'shrine',name:'Ancient Shrine',color:'#ad8b60',weight:7,desc:'An abandoned shrine hums with forgotten power.',shape:'sun'}
+];
+let enabled={},weights={},floors=8,lanes=5,route='balanced',nodes=[],edges=[],seed=0,current='start',visited=new Set(['start']);
+types.forEach(t=>{enabled[t.id]=true;weights[t.id]=t.weight});
+const routeDesc={safer:'More recovery, merchants, and fewer elite encounters.',balanced:'A balanced mixture of risk, rewards, and recovery.',dangerous:'More elite battles and treasure, with fewer recovery stops.'};
+function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+function pick(a){return a[Math.floor(random()*a.length)]}
+function weightedType(lane){
+ let opts=types.filter(t=>enabled[t.id]&&weights[t.id]>0);if(!opts.length)opts=[types[0]];
+ let total=0,arr=opts.map(t=>{let w=weights[t.id];if(route==='safer'){if(['rest','shop','camp'].includes(t.id))w*=1.9;if(t.id==='elite')w*=.3}if(route==='dangerous'){if(['elite','treasure'].includes(t.id))w*=2.1;if(['rest','camp'].includes(t.id))w*=.45}total+=w;return{t,w}});
+ let r=random()*total;for(const x of arr){r-=x.w;if(r<=0)return x.t}return arr[0].t;
+}
+function connect(a,b){if(!edges.some(e=>e.a===a&&e.b===b))edges.push({a,b})}
+function saveRun(){try{sessionStorage.setItem('arcaneAtlasRun',JSON.stringify({seed,floors,lanes,route,enabled,weights,nodes,edges,current,visited:[...visited]}))}catch(e){}}
+function makeMap(s){
+ seed=s===undefined?(Math.random()*4294967296>>>0):(s>>>0);nodes=[];edges=[];visited=new Set(['start']);current='start';
+ nodes.push({id:'start',f:0,l:Math.floor((lanes-1)/2),t:'start'});let prev=[nodes[0]];
+ for(let f=1;f<=floors;f++){
+  let count=f===floors?Math.max(2,Math.min(lanes,Math.ceil(lanes*.55))):Math.max(2,Math.min(lanes,Math.round(lanes*.48+random()*2)));
+  let pos=[];while(pos.length<count){let v=Math.floor(random()*lanes);if(!pos.includes(v))pos.push(v)}pos.sort((a,b)=>a-b);
+  let layer=pos.map((l,i)=>({id:`f${f}n${i}`,f,l,t:f===floors?'rest':weightedType(l).id}));
+  layer.forEach(n=>{let near=prev.slice().sort((a,b)=>Math.abs(a.l-n.l)-Math.abs(b.l-n.l));if(near[0].t==='elite'&&n.t==='elite')n.t='battle';if(near[0].t==='rest'&&n.t==='rest'&&f<floors)n.t='battle'});
+  layer.forEach(n=>{let near=prev.slice().sort((a,b)=>Math.abs(a.l-n.l)-Math.abs(b.l-n.l));connect(near[0].id,n.id)});
+  prev.forEach(p=>{let near=layer.slice().sort((a,b)=>Math.abs(a.l-p.l)-Math.abs(b.l-p.l));if(near.length>1&&random()<.82){let choices=near.filter(n=>!edges.some(e=>e.a===p.id&&e.b===n.id));if(choices.length)connect(p.id,pick(choices).id)}});
+  nodes.push(...layer);prev=layer;
+ }
+ nodes.push({id:'boss',f:floors+1,l:Math.floor((lanes-1)/2),t:'boss'});prev.forEach(p=>connect(p.id,'boss'));
+ $('seedLabel').textContent='SEED: '+seed;$('seedInput').value=seed;$('floorLabel').textContent=(floors+2)+' FLOORS';$('progress').textContent='0 / '+floors+' FLOORS';
+ $('mapTitle').textContent=pick(['The Shattered Wilds','The Emerald Expanse','The Forgotten Vale','The Umbral Marches','The Sunken Kingdom','The Ashen Frontier']);
+ $('notice').textContent='A new expedition has been forged.';draw();stats();show('start');saveRun();
+}
+function find(id){return nodes.find(n=>n.id===id)}
+function next(){return edges.filter(e=>e.a===current).map(e=>e.b)}
+function can(id){return next().includes(id)}
+function xy(n){return{x:75+n.l*550/Math.max(1,lanes-1),y:50+n.f*790/(floors+1)}}
+function art(shape,color){
+ const s=`fill="none" stroke="${color}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"`;
+ const d={
+ swords:`<path ${s} d="M13 8L31 26M11 10L19 8L14 16L32 34M35 8L17 26M37 10L29 8L34 16L16 34M24 22V39M18 36H30"/>`,
+ skull:`<path ${s} d="M12 20Q12 7 24 7Q36 7 36 20L34 29L29 32V39H19V32L14 29Z M18 20H19M29 20H30M21 27L24 25L27 27M24 31V34"/>`,
+ eye:`<path ${s} d="M5 24Q24 5 43 24Q24 43 5 24Z M24 16A8 8 0 1 0 24 32A8 8 0 1 0 24 16Z M24 20V28"/>`,
+ flame:`<path ${s} d="M24 5Q28 15 34 18Q43 28 34 37Q24 45 14 37Q4 27 18 15Q17 26 23 25Q30 18 24 5Z M24 29Q30 32 26 38Q20 41 19 35Q19 31 24 29Z"/>`,
+ scales:`<path ${s} d="M24 7V37M14 14H34M9 14L4 27H18L14 14ZM30 14L25 27H39L34 14ZM17 40H31"/>`,
+ chest:`<path ${s} d="M8 17H40V37H8Z M8 17L13 10H35L40 17M8 25H40M20 25V32H28V25"/>`,
+ portal:`<path ${s} d="M24 5Q39 5 39 24Q39 43 24 43Q9 43 9 24Q9 5 24 5Z M24 11Q33 11 33 24Q33 37 24 37Q15 37 15 24Q15 11 24 11Z M24 16L28 24L24 32L20 24Z"/>`,
+ tree:`<path ${s} d="M24 7L11 23H18L9 33H20V41H28V33H39L30 23H37Z M24 13V33"/>`,
+ sun:`<path ${s} d="M24 12A12 12 0 1 0 24 36A12 12 0 1 0 24 12Z M24 4V9M24 39V44M4 24H9M39 24H44M10 10L14 14M34 34L38 38M38 10L34 14M14 34L10 38"/>`,
+ crown:`<path ${s} d="M7 15L16 22L24 8L32 22L41 15L37 37H11Z M12 41H36"/>`,
+ star:`<path ${s} d="M24 5L29 18L43 19L32 28L35 42L24 34L13 42L16 28L5 19L19 18Z"/>`
+ };return `<svg viewBox="0 0 48 48" width="30" height="30">${d[shape]||d.star}</svg>`;
+}
+function draw(){
+ const lookup=Object.fromEntries(nodes.map(n=>[n.id,n]));let h='<defs><pattern id="paper" width="55" height="55" patternUnits="userSpaceOnUse"><path d="M0 55L55 0" stroke="#b6a27a" opacity=".035"/><circle cx="20" cy="20" r="1" fill="#b6a27a" opacity=".14"/></pattern></defs><rect width="700" height="890" fill="url(#paper)"/>';
+ for(let f=0;f<=floors+1;f++){let y=50+f*790/(floors+1);h+=`<path d="M30 ${y}H670" stroke="#b9a47b" opacity=".09" stroke-dasharray="3 8"/><text x="14" y="${y+4}" font-size="10" fill="#ad9c7b">${f===0?'I':f===floors+1?'B':f}</text>`}
+ edges.forEach(e=>{let a=xy(lookup[e.a]),b=xy(lookup[e.b]),done=visited.has(e.a)&&visited.has(e.b),available=e.a===current,mid=(a.y+b.y)/2;h+=`<path class="edge ${done?'done':available?'next':''}" d="M${a.x},${a.y} C${a.x},${mid} ${b.x},${mid} ${b.x},${b.y}"/>`});
+ nodes.forEach(n=>{let p=xy(n),t=types.find(x=>x.id===n.t),start=n.t==='start',boss=n.t==='boss',color=start?'#d3b66e':boss?'#d15b52':t.color,here=current===n.id,available=can(n.id),was=visited.has(n.id),r=start||boss?25:20,shape=start||boss?'crown':t.shape;
+ h+=`<g class="node ${!available&&!was?'locked':''}" data-id="${n.id}" tabindex="${available||was?0:-1}" role="button" aria-label="${start?'Start':boss?'Boss':t.name}, floor ${n.f}"><circle class="ring" cx="${p.x}" cy="${p.y}" r="${r+6}" fill="${here?'#d5b76b':'#151a18'}" fill-opacity="${here?.28:.85}" stroke="${here?'#f1d48b':color}" stroke-width="${here?3:1.7}"/><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${start?'#54462d':boss?'#582d2c':'#242a27'}" stroke="${color}"/><g transform="translate(${p.x-24} ${p.y-24})">${art(shape,color)}</g>${here?`<circle cx="${p.x}" cy="${p.y}" r="${r+10}" fill="none" stroke="#f0d78f" stroke-dasharray="3 3"/>`:''}${available&&!was?`<circle cx="${p.x+r-1}" cy="${p.y-r+1}" r="5" fill="#e5d093"/>`:''}<text x="${p.x}" y="${p.y+r+15}" text-anchor="middle" font-family="Georgia" font-size="9" fill="#e4d7b9" font-weight="bold">${start?'BEGIN':boss?'BOSS':t.name.toUpperCase()}</text></g>`});
+ $('map').innerHTML=h;$('map').querySelectorAll('[data-id]').forEach(el=>{let go=()=>move(el.dataset.id);el.addEventListener('click',go);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
+}
+function show(id){let n=find(id),t=types.find(x=>x.id===n.t),start=n.t==='start',boss=n.t==='boss',color=start?'#d3b66e':boss?'#d15b52':t.color;$('infoTitle').textContent=start?'The Beginning':boss?'The Final Guardian':t.name;$('infoDesc').textContent=start?'The first step of a great expedition. Choose your path and begin.':boss?'The final challenge. Your expedition ends here.':t.desc;$('infoFloor').textContent=start?'STARTING LOCATION':boss?'FINAL BOSS':`FLOOR ${n.f} · ${visited.has(id)?'VISITED':can(id)?'AVAILABLE':'UNEXPLORED'}`}
+function stats(){$('nodeCount').textContent=nodes.length-2;$('edgeCount').textContent=edges.length;$('visitedCount').textContent=visited.size}
+function move(id){if(!can(id))return;current=id;visited.add(id);draw();show(id);stats();let n=find(id);$('progress').textContent=Math.max(0,n.f)+' / '+floors+' FLOORS';$('notice').textContent=n.t==='boss'?'Expedition complete. The realm is yours.':'You advanced to '+(n.t==='rest'?'the final rest site':types.find(t=>t.id===n.t).name)+'.';saveRun()}
+function settingsUI(){
+ $('typeSettings').innerHTML='';types.forEach(t=>{let row=document.createElement('div');row.className='setting';let label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=enabled[t.id];let name=document.createElement('span');name.textContent=t.name;name.style.color=t.color;label.append(check,name);let w=document.createElement('input');w.type='number';w.min=0;w.max=100;w.value=weights[t.id];let right=document.createElement('label');right.textContent='Weight ';right.append(w);row.append(label,right);$('typeSettings').append(row);check.addEventListener('change',()=>{enabled[t.id]=check.checked;makeMap(seed)});w.addEventListener('change',()=>{weights[t.id]=Math.max(0,Math.min(100,+w.value||0));makeMap(seed)})});
+ $('routeDesc').textContent=routeDesc[route];$('af-unused');
+ document.querySelectorAll('[data-route]').forEach(b=>{b.style.background=b.dataset.route===route?'#80603c':'';b.style.color=b.dataset.route===route?'white':''});
+ $('legend').innerHTML=types.filter(t=>enabled[t.id]).map(t=>`<span><i class="dot" style="background:${t.color}"></i>${t.name}</span>`).join('');
+}
+$('generate').onclick=()=>makeMap();
+$('settingsToggle').onclick=()=>$('settings').classList.toggle('open');
+$('closeSettings').onclick=()=>$('settings').classList.remove('open');
+$('floors').oninput=e=>{floors=+e.target.value;$('floorValue').textContent=floors;makeMap()};
+$('lanes').oninput=e=>{lanes=+e.target.value;$('laneValue').textContent=lanes;makeMap()};
+document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{route=b.dataset.route;settingsUI();makeMap()});
+$('reset').onclick=()=>{types.forEach(t=>{enabled[t.id]=true;weights[t.id]=t.weight});floors=8;lanes=5;route='balanced';$('floors').value=8;$('lanes').value=5;$('floorValue').textContent=8;$('laneValue').textContent=5;settingsUI();makeMap()};
+$('loadSeed').onclick=()=>{let s=$('seedInput').value.trim();if(!/^\d+$/.test(s)){$('notice').textContent='Enter a numeric seed.';return}makeMap(+s)};
+$('shareSeed').onclick=async()=>{let u=new URL(location.href);u.searchParams.set('seed',seed);u.searchParams.set('floors',floors);u.searchParams.set('lanes',lanes);u.searchParams.set('route',route);try{await navigator.clipboard.writeText(u.href);$('notice').textContent='Share link copied.'}catch(e){$('seedInput').value=u.href;$('notice').textContent='Copy the link from the seed field.'}};
+$('export').onclick=()=>{let svg=$('map').cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');let url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'})),img=new Image();img.onload=()=>{let c=document.createElement('canvas');c.width=1400;c.height=1780;let x=c.getContext('2d');x.fillStyle='#191d19';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);let a=document.createElement('a');a.download='arcane-atlas-'+seed+'.png';a.href=c.toDataURL();a.click();$('notice').textContent='PNG exported.'};img.onerror=()=>{URL.revokeObjectURL(url);$('notice').textContent='Export failed.'};img.src=url};
+
+// Card reward rarity oracle. This is a separate view; switching tabs never rebuilds the map.
+const rarityTypes=[
+ {id:'common',name:'Common',color:'#c4c4b8',symbol:'✦',weight:60,sub:'COMMON'} ,
+ {id:'uncommon',name:'Uncommon',color:'#69b77c',symbol:'❖',weight:25,sub:'UNCOMMON'},
+ {id:'rare',name:'Rare',color:'#5da8e8',symbol:'✧',weight:12,sub:'RARE'},
+ {id:'mythic',name:'Mythic',color:'#e18a45',symbol:'✹',weight:3,sub:'MYTHIC'}
+];
+let rarityWeights=Object.fromEntries(rarityTypes.map(r=>[r.id,r.weight]));
+let rewardOffer=0;
+function rarityPercent(id){let total=rarityTypes.reduce((a,r)=>a+rarityWeights[r.id],0);return total?rarityWeights[id]/total*100:0}
+function renderRaritySettings(){
+ const host=$('raritySettings');host.innerHTML='';
+ rarityTypes.forEach(r=>{
+  const row=document.createElement('div');row.className='setting';
+  const label=document.createElement('label');label.style.display='flex';label.style.alignItems='center';label.style.gap='8px';
+  const swatch=document.createElement('span');swatch.textContent='◆';swatch.style.color=r.color;
+  const name=document.createElement('span');name.textContent=r.name;label.append(swatch,name);
+  const controls=document.createElement('div');controls.style.display='flex';controls.style.alignItems='center';controls.style.gap='9px';
+  const pct=document.createElement('span');pct.className='eyebrow';pct.style.minWidth='48px';pct.style.textAlign='right';pct.textContent=rarityPercent(r.id).toFixed(1)+'%';
+  const input=document.createElement('input');input.type='number';input.min='0';input.max='1000';input.value=rarityWeights[r.id];input.setAttribute('aria-label',r.name+' rarity weight');input.style.width='68px';
+  input.addEventListener('change',()=>{rarityWeights[r.id]=Math.max(0,Math.min(1000,Number(input.value)||0));renderRaritySettings()});
+  controls.append(pct,input);row.append(label,controls);host.append(row);
+ });
+ const total=rarityTypes.reduce((a,r)=>a+rarityWeights[r.id],0);$('rarityTotal').textContent=total;
+}
+function pullCardReward(){
+ const total=rarityTypes.reduce((a,r)=>a+rarityWeights[r.id],0);
+ if(!total){$('rewardStatus').textContent='Set at least one rarity weight above zero to generate rewards.';return}
+ const offer=[];
+ for(let i=0;i<3;i++){
+  let roll=Math.random()*total,chosen=rarityTypes[0];
+  for(const r of rarityTypes){roll-=rarityWeights[r.id];if(roll<0){chosen=r;break}}
+  offer.push(chosen);
+ }
+ rewardOffer++;
+ $('rewardNumber').textContent='OFFER '+String(rewardOffer).padStart(3,'0');
+ $('rewardStatus').textContent='Three card rarities determined. Generate another offer whenever you need one.';
+ $('rewardCards').innerHTML=offer.map((r,i)=>`<div class="reward-card rarity-${r.id}" style="--rarity:${r.color}"><div class="eyebrow">CARD ${i+1}</div><div class="sigil">${r.symbol}</div><div class="rarity">${r.name.toUpperCase()}</div><div class="sub">${rarityPercent(r.id).toFixed(1)}% CURRENT WEIGHT</div></div>`).join('');
+}
+$('mapTab').addEventListener('click',()=>{ $('mapView').hidden=false;$('rewardsView').hidden=true;$('mapTab').classList.add('active');$('rewardTab').classList.remove('active');$('settingsToggle').style.display=''; });
+$('rewardTab').addEventListener('click',()=>{ $('mapView').hidden=true;$('rewardsView').hidden=false;$('rewardTab').classList.add('active');$('mapTab').classList.remove('active');$('settingsToggle').style.display='none'; });
+$('pullReward').addEventListener('click',pullCardReward);
+$('clearReward').addEventListener('click',()=>{$('rewardCards').innerHTML='<div class="reward-card"><div class="sigil">✧</div><div class="rarity">AWAITING REWARD</div><div class="sub">YOUR NEXT DISCOVERY</div></div>'.repeat(3);$('rewardStatus').textContent='Reward display cleared.';$('rewardNumber').textContent='OFFER —'});
+$('resetRarities').addEventListener('click',()=>{rarityTypes.forEach(r=>rarityWeights[r.id]=r.weight);renderRaritySettings()});
+renderRaritySettings();
+
+const params=new URLSearchParams(location.search);let restored=false;try{const saved=JSON.parse(sessionStorage.getItem('arcaneAtlasRun')||'null');if(!params.has('seed')&&saved&&Array.isArray(saved.nodes)&&Array.isArray(saved.edges)){seed=saved.seed;floors=saved.floors;lanes=saved.lanes;route=saved.route;enabled=saved.enabled;weights=saved.weights;nodes=saved.nodes;edges=saved.edges;current=saved.current;visited=new Set(saved.visited||['start']);restored=true}}catch(e){}if(!restored){floors=Math.max(5,Math.min(12,+params.get('floors')||8));lanes=Math.max(3,Math.min(7,+params.get('lanes')||5));route=['safer','balanced','dangerous'].includes(params.get('route'))?params.get('route'):'balanced'}$('floors').value=floors;$('lanes').value=lanes;$('floorValue').textContent=floors;$('laneValue').textContent=lanes;settingsUI();if(restored){$('seedLabel').textContent='SEED: '+seed;$('seedInput').value=seed;$('floorLabel').textContent=(floors+2)+' FLOORS';$('progress').textContent=Math.max(0,find(current)?.f||0)+' / '+floors+' FLOORS';$('mapTitle').textContent='Your Saved Expedition';draw();stats();show(current)}else makeMap(/^\d+$/.test(params.get('seed')||'')?+params.get('seed'):undefined);
+})();
+</script>
+</body></html>
